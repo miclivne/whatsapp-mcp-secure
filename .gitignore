@@ -1,0 +1,32 @@
+# Runtime data (contains WhatsApp session keys, messages, tokens)
+whatsapp-bridge/store/
+whatsapp-bridge/whatsapp-bridge
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+mcp_errors.log
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
