@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "whatsapp": {
+      "command": "/Users/michalaharonson/.local/bin/uv",
+      "args": [
+        "--directory",
+        "/Users/michalaharonson/whatsapp-mcp/whatsapp-mcp-server",
+        "run",
+        "main.py"
+      ]
+    }
+  }
+}

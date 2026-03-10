@@ -8,6 +8,8 @@ Security features:
   - Communicates with Go bridge via Unix domain socket + API token
 """
 from typing import List, Dict, Any, Optional
+from dataclasses import asdict
+from datetime import datetime
 from mcp.server.fastmcp import FastMCP
 from whatsapp import (
     search_contacts as wa_search_contacts,
@@ -24,10 +26,24 @@ from whatsapp import (
 mcp = FastMCP("whatsapp-readonly")
 
 
+def _serialize(obj):
+    """Convert a dataclass to a JSON-safe dict, handling nested datetime values."""
+    d = asdict(obj)
+    def _convert(val):
+        if isinstance(val, datetime):
+            return val.isoformat()
+        if isinstance(val, dict):
+            return {k: _convert(v) for k, v in val.items()}
+        if isinstance(val, list):
+            return [_convert(i) for i in val]
+        return val
+    return _convert(d)
+
+
 @mcp.tool()
 def search_contacts(query: str) -> List[Dict[str, Any]]:
     """Search WhatsApp contacts by name or phone number."""
-    return wa_search_contacts(query)
+    return [_serialize(c) for c in wa_search_contacts(query)]
 
 
 @mcp.tool()
@@ -42,7 +58,7 @@ def list_messages(
     include_context: bool = True,
     context_before: int = 1,
     context_after: int = 1
-) -> List[Dict[str, Any]]:
+) -> str:
     """Get WhatsApp messages matching criteria with optional context."""
     return wa_list_messages(
         after=after, before=before,
@@ -64,29 +80,32 @@ def list_chats(
     sort_by: str = "last_active"
 ) -> List[Dict[str, Any]]:
     """Get WhatsApp chats matching criteria."""
-    return wa_list_chats(
+    chats = wa_list_chats(
         query=query, limit=limit, page=page,
         include_last_message=include_last_message,
         sort_by=sort_by
     )
+    return [_serialize(c) for c in chats]
 
 
 @mcp.tool()
 def get_chat(chat_jid: str, include_last_message: bool = True) -> Dict[str, Any]:
     """Get WhatsApp chat metadata by JID."""
-    return wa_get_chat(chat_jid, include_last_message)
+    chat = wa_get_chat(chat_jid, include_last_message)
+    return _serialize(chat) if chat else {}
 
 
 @mcp.tool()
 def get_direct_chat_by_contact(sender_phone_number: str) -> Dict[str, Any]:
     """Get WhatsApp chat by phone number."""
-    return wa_get_direct_chat(sender_phone_number)
+    chat = wa_get_direct_chat(sender_phone_number)
+    return _serialize(chat) if chat else {}
 
 
 @mcp.tool()
 def get_contact_chats(jid: str, limit: int = 20, page: int = 0) -> List[Dict[str, Any]]:
     """Get all chats involving a contact."""
-    return wa_get_contact_chats(jid, limit, page)
+    return [_serialize(c) for c in wa_get_contact_chats(jid, limit, page)]
 
 
 @mcp.tool()
@@ -98,7 +117,8 @@ def get_last_interaction(jid: str) -> str:
 @mcp.tool()
 def get_message_context(message_id: str, before: int = 5, after: int = 5) -> Dict[str, Any]:
     """Get context around a specific message."""
-    return wa_get_message_context(message_id, before, after)
+    ctx = wa_get_message_context(message_id, before, after)
+    return _serialize(ctx)
 
 
 @mcp.tool()
