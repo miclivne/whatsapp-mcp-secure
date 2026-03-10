@@ -346,7 +346,7 @@ func RunInteractiveGroupSelection(client *whatsmeow.Client, whitelist *GroupWhit
 	fmt.Println("  Private chats are NEVER synced.")
 	fmt.Println("")
 
-	groups, err := client.GetJoinedGroups()
+	groups, err := client.GetJoinedGroups(context.Background())
 	if err != nil {
 		return fmt.Errorf("failed to fetch groups: %v", err)
 	}
@@ -918,7 +918,7 @@ func GetChatName(client *whatsmeow.Client, store *MessageStore, jid types.JID, c
 			}
 		}
 		if name == "" {
-			gi, err := client.GetGroupInfo(jid)
+			gi, err := client.GetGroupInfo(context.Background(), jid)
 			if err == nil && gi.Name != "" {
 				name = gi.Name
 			} else {

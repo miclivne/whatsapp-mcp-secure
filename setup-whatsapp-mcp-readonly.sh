@@ -97,7 +97,7 @@ fi
 
 if [ ! -d "$INSTALL_DIR" ]; then
     info "Cloning WhatsApp MCP repository..."
-    git clone https://github.com/miclivne/whatsapp-mcp-custom.git "$INSTALL_DIR"
+    git clone https://github.com/miclivne/whatsapp-mcp-secure.git "$INSTALL_DIR"
     success "Repository cloned"
 fi
 
@@ -108,10 +108,10 @@ echo ""
 # -----------------------------------------------------------
 info "Installing security-hardened Go bridge..."
 
-cp "$INSTALL_DIR/whatsapp-mcp/whatsapp-bridge/main.go" \
-   "$INSTALL_DIR/whatsapp-mcp/whatsapp-bridge/main.go.original" 2>/dev/null || true
+cp "$INSTALL_DIR/whatsapp-bridge/main.go" \
+   "$INSTALL_DIR/whatsapp-bridge/main.go.original" 2>/dev/null || true
 
-cat > "$INSTALL_DIR/whatsapp-mcp/whatsapp-bridge/main.go" << 'BRIDGEGO'
+cat > "$INSTALL_DIR/whatsapp-bridge/main.go" << 'BRIDGEGO'
 package main
 
 import (
@@ -460,7 +460,7 @@ func RunInteractiveGroupSelection(client *whatsmeow.Client, whitelist *GroupWhit
 	fmt.Println("  Private chats are NEVER synced.")
 	fmt.Println("")
 
-	groups, err := client.GetJoinedGroups()
+	groups, err := client.GetJoinedGroups(context.Background())
 	if err != nil {
 		return fmt.Errorf("failed to fetch groups: %v", err)
 	}
@@ -1032,7 +1032,7 @@ func GetChatName(client *whatsmeow.Client, store *MessageStore, jid types.JID, c
 			}
 		}
 		if name == "" {
-			gi, err := client.GetGroupInfo(jid)
+			gi, err := client.GetGroupInfo(context.Background(), jid)
 			if err == nil && gi.Name != "" {
 				name = gi.Name
 			} else {
@@ -1308,7 +1308,7 @@ echo ""
 # Step 4: Build the Go bridge
 # -----------------------------------------------------------
 info "Building the Go bridge..."
-cd "$INSTALL_DIR/whatsapp-mcp/whatsapp-bridge"
+cd "$INSTALL_DIR/whatsapp-bridge"
 go build -o whatsapp-bridge main.go
 success "Go bridge built successfully"
 echo ""
@@ -1318,12 +1318,12 @@ echo ""
 # -----------------------------------------------------------
 info "Installing read-only MCP server..."
 
-cp "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/main.py" \
-   "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/main.py.original" 2>/dev/null || true
-cp "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/whatsapp.py" \
-   "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/whatsapp.py.original" 2>/dev/null || true
+cp "$INSTALL_DIR/whatsapp-mcp-server/main.py" \
+   "$INSTALL_DIR/whatsapp-mcp-server/main.py.original" 2>/dev/null || true
+cp "$INSTALL_DIR/whatsapp-mcp-server/whatsapp.py" \
+   "$INSTALL_DIR/whatsapp-mcp-server/whatsapp.py.original" 2>/dev/null || true
 
-cat > "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/main.py" << 'MAINPYEOF'
+cat > "$INSTALL_DIR/whatsapp-mcp-server/main.py" << 'MAINPYEOF'
 """
 WhatsApp MCP Server - READ-ONLY + Hardened Mode
 =================================================
@@ -1446,7 +1446,7 @@ if __name__ == "__main__":
     mcp.run(transport='stdio')
 MAINPYEOF
 
-cat > "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/whatsapp.py" << 'WAPYEOF'
+cat > "$INSTALL_DIR/whatsapp-mcp-server/whatsapp.py" << 'WAPYEOF'
 """
 WhatsApp MCP - READ-ONLY Data Layer (Hardened)
 ================================================
@@ -1862,8 +1862,8 @@ def download_media(message_id: str, chat_jid: str) -> str:
 WAPYEOF
 
 # Remove unused files and update dependencies
-rm -f "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/audio.py"
-cat > "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server/pyproject.toml" << 'TOMLEOF'
+rm -f "$INSTALL_DIR/whatsapp-mcp-server/audio.py"
+cat > "$INSTALL_DIR/whatsapp-mcp-server/pyproject.toml" << 'TOMLEOF'
 [project]
 name = "whatsapp-mcp-server-readonly"
 version = "0.2.0"
@@ -1879,7 +1879,7 @@ echo ""
 # Step 6: Install Python dependencies
 # -----------------------------------------------------------
 info "Installing Python dependencies..."
-cd "$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server"
+cd "$INSTALL_DIR/whatsapp-mcp-server"
 uv sync
 success "Python dependencies installed"
 echo ""
@@ -1890,7 +1890,7 @@ echo ""
 info "Configuring Claude Desktop MCP settings..."
 
 UV_PATH=$(which uv)
-MCP_SERVER_DIR="$INSTALL_DIR/whatsapp-mcp/whatsapp-mcp-server"
+MCP_SERVER_DIR="$INSTALL_DIR/whatsapp-mcp-server"
 
 mkdir -p "$CLAUDE_CONFIG_DIR"
 
@@ -1935,7 +1935,7 @@ echo "If this is your first run:"
 echo "  1. Scan the QR code with WhatsApp"
 echo "  2. Select which groups to sync"
 echo ""
-cd "$(dirname "$0")/whatsapp-mcp/whatsapp-bridge"
+cd "$(dirname "$0")/whatsapp-bridge"
 ./whatsapp-bridge "$@"
 STARTEOF
 chmod +x "$INSTALL_DIR/start-bridge.sh"
@@ -1949,7 +1949,7 @@ chmod +x "$INSTALL_DIR/stop-bridge.sh"
 cat > "$INSTALL_DIR/change-groups.sh" << 'GRPEOF'
 #!/bin/bash
 echo "Re-selecting groups..."
-cd "$(dirname "$0")/whatsapp-mcp/whatsapp-bridge"
+cd "$(dirname "$0")/whatsapp-bridge"
 ./whatsapp-bridge --select-groups
 GRPEOF
 chmod +x "$INSTALL_DIR/change-groups.sh"
